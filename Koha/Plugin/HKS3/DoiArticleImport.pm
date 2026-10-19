@@ -322,7 +322,7 @@ sub build_article_record {
 
     if ( $article->{doi} ) {
         _append_data_field( $record, '024', '7', ' ', a => $article->{doi}, '2' => 'doi' );
-        _append_data_field( $record, '856', '4', '0', u => $article->{doi_url}, y => 'DOI' ) if $article->{doi_url};
+        _append_data_field( $record, '856', '4', '0', u => $article->{doi_url}, g => $article->{doi}, y => 'DOI' ) if $article->{doi_url};
     }
 
     my @authors = @{ $article->{authors} || [] };

@@ -13,7 +13,7 @@ stored in this plugin's own configuration.
 
 | Crossref value | MARC21 |
 | --- | --- |
-| DOI | `024 7_ $a 10... $2 doi`, `856 40 $u https://doi.org/... $y DOI` |
+| DOI | `024 7_ $a 10... $2 doi`, `856 40 $u https://doi.org/... $g 10... $y DOI` |
 | first author | `100 1_ $a` |
 | further authors | `700 1_ $a` |
 | article title | `245 10 $a` |

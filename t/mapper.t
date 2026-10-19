@@ -38,6 +38,8 @@ is( $record->field('041')->subfield('a'), 'ger', 'maps language' );
 is( $record->field('024')->subfield('a'), '10.37307/j.2363-9768.2026.02.03', 'maps DOI identifier' );
 is( $record->field('024')->subfield('2'), 'doi', 'marks DOI identifier source' );
 is( $record->field('856')->subfield('u'), 'https://doi.org/10.37307/j.2363-9768.2026.02.03', 'maps DOI URL' );
+is( $record->field('856')->subfield('g'), '10.37307/j.2363-9768.2026.02.03', 'maps DOI into 856$g' );
+is( $record->field('856')->subfield('y'), 'DOI', 'sets DOI link text in 856$y' );
 is( $record->field('100')->subfield('a'), 'Hennig, Uwe', 'maps first author' );
 is( $record->field('700')->subfield('a'), 'Beispiel, Anna', 'maps further author' );
 is( $record->field('245')->indicator(1), '1', 'sets title main-entry indicator when author exists' );
