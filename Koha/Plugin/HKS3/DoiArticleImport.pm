@@ -19,7 +19,7 @@ use MARC::Record;
 use POSIX qw(strftime);
 use URI::Escape qw(uri_escape_utf8);
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.2';
 
 our $metadata = {
     name            => 'DOI Article Import',
@@ -27,7 +27,7 @@ our $metadata = {
     description     => 'Import article metadata from Crossref DOI records into Koha MARC21',
     namespace       => 'doi_article_import',
     date_authored   => '2026-09-03',
-    date_updated    => '2026-09-04',
+    date_updated    => '2026-11-17',
     minimum_version => '23.11',
     maximum_version => undef,
     version         => $VERSION,
@@ -351,7 +351,7 @@ sub build_article_record {
         _append_data_field( $record, '245', $title_ind1, '0', @title_subfields );
     }
 
-    _append_data_field( $record, '260', ' ', ' ', c => $article->{year} ) if $article->{year};
+    _append_data_field( $record, '264', ' ', '1', c => $article->{year} ) if $article->{year};
 
     if ( $article->{abstract} ) {
         _append_data_field( $record, '520', ' ', ' ', a => $article->{abstract} );

@@ -7,6 +7,7 @@ use Test::More;
 
 use C4::Biblio qw(AddBiblio DelBiblio);
 use C4::Context;
+use Koha::Biblios;
 use Koha::Plugin::HKS3::DoiArticleImport;
 
 my $created_biblionumber;
@@ -41,7 +42,7 @@ my ($biblionumber) = AddBiblio( $record, q{}, { skip_record_index => 1, disable_
 ok( $biblionumber, 'creates Koha biblio through AddBiblio' );
 
 SKIP: {
-    skip 'AddBiblio failed', 4 unless $biblionumber;
+    skip 'AddBiblio failed', 8 unless $biblionumber;
     $created_biblionumber = $biblionumber;
 
     my $dbh = C4::Context->dbh;
@@ -53,6 +54,12 @@ SKIP: {
     ok( $metadata && $metadata->{metadata}, 'stores biblio_metadata' );
     like( $metadata->{metadata}, qr/10\.9999\/doi-article-import-test/, 'stores DOI in metadata' );
     like( $metadata->{metadata}, qr/Test Journal/, 'stores host journal in metadata' );
+    my $stored_biblio = Koha::Biblios->find($biblionumber);
+    my $stored = $stored_biblio->metadata->record;
+    is( $stored->subfield('264', 'c'), '2026', 'retains publication year after Koha import' );
+    is( $stored->field('264')->indicator(2), '1', 'retains publication role after Koha import' );
+    ok( !$stored->field('260'), 'Koha import does not recreate legacy 260' );
+    is( $stored_biblio->copyrightdate, '2026', 'publication year remains mapped to the historical Koha date column' );
 
     my $error = DelBiblio( $created_biblionumber, { skip_record_index => 1 } );
     is( $error || q{}, q{}, 'deletes test biblio again' );

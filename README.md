@@ -19,7 +19,7 @@ stored in this plugin's own configuration.
 | article title | `245 10 $a` |
 | subtitle | `245 10 $b` |
 | author statement | `245 10 $c` |
-| publication year | `260 __ $c` |
+| publication year | `264 _1 $c` (publication, not copyright) |
 | journal title | `773 0_ $t` |
 | volume/year/issue/pages | `773 0_ $g` |
 | ISSN | `773 0_ $x` |

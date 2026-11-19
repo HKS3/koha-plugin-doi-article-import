@@ -46,7 +46,9 @@ is( $record->field('245')->indicator(1), '1', 'sets title main-entry indicator w
 is( $record->field('245')->subfield('a'), 'Aktuelles :', 'maps title' );
 is( $record->field('245')->subfield('b'), 'Untertitel /', 'maps subtitle' );
 is( $record->field('245')->subfield('c'), 'Uwe Hennig; Anna Beispiel', 'maps statement of responsibility' );
-is( $record->field('260')->subfield('c'), '2026', 'maps publication year' );
+is( $record->field('264')->subfield('c'), '2026', 'maps publication year to 264$c' );
+is( $record->field('264')->indicator(2), '1', 'marks publication rather than copyright' );
+ok( !$record->field('260'), 'does not create legacy publication field' );
 is( $record->field('520')->subfield('a'), 'Abstract text & details.', 'maps and cleans abstract' );
 is( $record->field('773')->subfield('t'), 'Die Rentenversicherung', 'maps journal title' );
 is( $record->field('773')->subfield('g'), 'Jg. 81, 2026, Nr. 2, S. 101-108', 'maps host enumeration' );
@@ -57,5 +59,10 @@ is( $record->field('942')->subfield('c'), 'AR', 'maps configured item type' );
 my $marcxml = Koha::Plugin::HKS3::DoiArticleImport::record_to_marcxml($record);
 like( $marcxml, qr/<datafield tag="773"/, 'renders MARCXML with host field' );
 like( $marcxml, qr/<datafield tag="520"/, 'renders MARCXML with abstract field' );
+like( $marcxml, qr/<datafield tag="264" ind1=" " ind2="1">/, 'exports the publication role' );
+unlike( $marcxml, qr/<datafield tag="260"/, 'export has no legacy publication field' );
+
+my $without_year = $plugin->build_article_record( { %$article, year => undef }, itemtype => 'AR' );
+ok( !$without_year->field('264'), 'missing publication year is not invented' );
 
 done_testing();
