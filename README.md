@@ -13,7 +13,9 @@ stored in this plugin's own configuration.
 
 | Crossref value | MARC21 |
 | --- | --- |
-| DOI | `024 7_ $a 10... $2 doi`, `856 40 $u https://doi.org/... $g 10... $y DOI` |
+| DOI | `024 7_ $a 10... $2 doi`, `856 40 $u https://doi.org/... $y DOI` |
+| material default | `007 tu` |
+| transcribing agency | `040 __ $c DOI import` (no invented `$a`) |
 | first author | `100 1_ $a` |
 | further authors | `700 1_ $a` |
 | article title | `245 10 $a` |
@@ -28,6 +30,12 @@ stored in this plugin's own configuration.
 | item type | `942 __ $2 z $c AR` by default |
 
 The plugin creates bibliographic records only. It does not create item records.
+The `007` and `040` defaults are applied to new previews and imports regardless
+of the selected framework. Updating the plugin does not change existing records.
+Version 0.1.4 restores the DOI-specific `DOI import` label in `040$c`;
+`007=tu` and the absence of `040$a` remain unchanged.
+DOI duplicate detection requires the `nm2db_v_record` view and uses exact values
+for the DOI and its resolver URL.
 
 ## Permissions
 
@@ -73,3 +81,7 @@ docker exec nm2dbmaster-koha-1 koha-shell -c \
 ```
 
 The staff tool is available under plugins as `DOI Article Import`.
+
+The mapper tests do not write catalog data. Run `t/import_roundtrip.t` only in
+an approved local KTD with `DOI_ARTICLE_IMPORT_TEST_KOHA=1`. Its new test record
+is rolled back; index updates and plugin hooks are disabled in the test process.

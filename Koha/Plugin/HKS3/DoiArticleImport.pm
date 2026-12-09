@@ -19,7 +19,7 @@ use MARC::Record;
 use POSIX qw(strftime);
 use URI::Escape qw(uri_escape_utf8);
 
-our $VERSION = '0.1.2';
+our $VERSION = '0.1.4';
 
 our $metadata = {
     name            => 'DOI Article Import',
@@ -27,7 +27,7 @@ our $metadata = {
     description     => 'Import article metadata from Crossref DOI records into Koha MARC21',
     namespace       => 'doi_article_import',
     date_authored   => '2026-09-03',
-    date_updated    => '2026-11-17',
+    date_updated    => '2026-12-09',
     minimum_version => '23.11',
     maximum_version => undef,
     version         => $VERSION,
@@ -312,8 +312,9 @@ sub build_article_record {
 
     $record->append_fields(
         MARC::Field->new( '005', _marc_005() ),
+        MARC::Field->new( '007', 'tu' ),
         MARC::Field->new( '008', _marc_008($article) ),
-        MARC::Field->new( '040', ' ', ' ', a => 'DOI import' ),
+        MARC::Field->new( '040', ' ', ' ', c => 'DOI import' ),
     );
 
     if ( $article->{language} ) {
@@ -322,7 +323,7 @@ sub build_article_record {
 
     if ( $article->{doi} ) {
         _append_data_field( $record, '024', '7', ' ', a => $article->{doi}, '2' => 'doi' );
-        _append_data_field( $record, '856', '4', '0', u => $article->{doi_url}, g => $article->{doi}, y => 'DOI' ) if $article->{doi_url};
+        _append_data_field( $record, '856', '4', '0', u => $article->{doi_url}, y => 'DOI' ) if $article->{doi_url};
     }
 
     my @authors = @{ $article->{authors} || [] };
@@ -392,17 +393,20 @@ sub find_existing_doi_biblios {
 
     return $dbh->selectall_arrayref(
         q{
-            SELECT b.biblionumber, b.title, b.author
-            FROM biblio_metadata bm
-            JOIN biblio b ON b.biblionumber = bm.biblionumber
-            WHERE bm.metadata LIKE ?
-               OR bm.metadata LIKE ?
-            ORDER BY b.biblionumber
+            SELECT biblionumber, title, author
+            FROM biblio
+            WHERE biblionumber IN (
+                SELECT DISTINCT(biblionumber)
+                FROM nm2db_v_record
+                WHERE value = ?
+                   OR value = ?
+            )
+            ORDER BY biblionumber
             LIMIT 20
         },
         { Slice => {} },
-        '%' . $doi . '%',
-        '%' . $doi_url . '%',
+        $doi,
+        $doi_url,
     );
 }
 

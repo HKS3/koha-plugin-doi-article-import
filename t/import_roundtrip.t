@@ -5,15 +5,39 @@ use FindBin qw($Bin);
 use lib abs_path("$Bin/..");
 use Test::More;
 
-use C4::Biblio qw(AddBiblio DelBiblio);
+BEGIN {
+    plan skip_all => 'set DOI_ARTICLE_IMPORT_TEST_KOHA=1 only in approved local KTD'
+        unless $ENV{DOI_ARTICLE_IMPORT_TEST_KOHA};
+}
+
+use Test::MockModule;
+use t::lib::Mocks;
+use C4::Biblio qw(AddBiblio);
 use C4::Context;
 use Koha::Biblios;
+use Koha::Database;
+use Koha::Plugins;
+use Koha::SearchEngine::Indexer;
 use Koha::Plugin::HKS3::DoiArticleImport;
 
-my $created_biblionumber;
+my $plugins = Test::MockModule->new('Koha::Plugins');
+$plugins->mock( 'call', sub { return () } );
+$plugins->mock( 'get_enabled_plugins', sub { return () } );
+my $indexer = Test::MockModule->new('Koha::SearchEngine::Indexer');
+$indexer->mock( 'index_records', sub { die 'unexpected index update in roundtrip test' } );
+t::lib::Mocks::mock_preference( 'autoControlNumber', 'OFF' );
+t::lib::Mocks::mock_preference( 'CataloguingLog', 0 );
+t::lib::Mocks::mock_preference( 'OAI-PMH:AutoUpdateSets', 0 );
+
+die 'local KTD tests only'
+    unless C4::Context->dbh->selectrow_array('SELECT DATABASE()') eq 'koha_kohadev';
+
+my $schema = Koha::Database->new->schema;
+$schema->storage->txn_begin;
+my $transaction_open = 1;
 END {
-    if ($created_biblionumber) {
-        eval { DelBiblio( $created_biblionumber, { skip_record_index => 1 } ) };
+    if ($transaction_open) {
+        eval { $schema->storage->txn_rollback };
     }
 }
 
@@ -42,8 +66,7 @@ my ($biblionumber) = AddBiblio( $record, q{}, { skip_record_index => 1, disable_
 ok( $biblionumber, 'creates Koha biblio through AddBiblio' );
 
 SKIP: {
-    skip 'AddBiblio failed', 8 unless $biblionumber;
-    $created_biblionumber = $biblionumber;
+    skip 'AddBiblio failed', 11 unless $biblionumber;
 
     my $dbh = C4::Context->dbh;
     my $metadata = $dbh->selectrow_hashref(
@@ -60,10 +83,14 @@ SKIP: {
     is( $stored->field('264')->indicator(2), '1', 'retains publication role after Koha import' );
     ok( !$stored->field('260'), 'Koha import does not recreate legacy 260' );
     is( $stored_biblio->copyrightdate, '2026', 'publication year remains mapped to the historical Koha date column' );
-
-    my $error = DelBiblio( $created_biblionumber, { skip_record_index => 1 } );
-    is( $error || q{}, q{}, 'deletes test biblio again' );
-    $created_biblionumber = undef unless $error;
+    is( $stored->field('007')->data, 'tu', 'retains 007 default after Koha import' );
+    is( $stored->subfield('040', 'c'), 'DOI import', 'retains DOI import provenance in 040$c after Koha import' );
+    ok( !defined $stored->subfield('040', 'a'), 'Koha import does not invent 040$a' );
+    is( $stored_biblio->items->count, 0, 'Koha import does not create items' );
 }
+
+$schema->storage->txn_rollback;
+$transaction_open = 0;
+ok( !$biblionumber || !Koha::Biblios->find($biblionumber), 'test record was rolled back' );
 
 done_testing();
