@@ -29,6 +29,10 @@ stored in this plugin's own configuration.
 | article genre | `655 _4 $a Aufsatz` |
 | item type | `942 __ $2 z $c AR` by default |
 
+The item type is selected from the item types configured in Koha. The configured
+default is preselected (AR by default, where available), and the selected code
+is written to `942$c`. The same selection is available in plugin configuration.
+
 The plugin creates bibliographic records only. It does not create item records.
 The `007` and `040` defaults are applied to new previews and imports regardless
 of the selected framework. Updating the plugin does not change existing records.

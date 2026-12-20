@@ -25,6 +25,16 @@
                     </div>
                 [% END %]
 
+                [% IF errors.size %]
+                    <div class="alert alert-danger">
+                        <ul>
+                            [% FOREACH error IN errors %]
+                                <li>[% error | html %]</li>
+                            [% END %]
+                        </ul>
+                    </div>
+                [% END %]
+
                 <form method="post" action="/cgi-bin/koha/plugins/run.pl" class="form-horizontal">
                     [% INCLUDE 'csrf-token.inc' %]
                     <input type="hidden" name="class" value="[% plugin_class | html %]" />
@@ -47,8 +57,13 @@
                                 </select>
                             </li>
                             <li>
-                                <label for="itemtype">[% t('Default value for 942$c') | html %]</label>
-                                <input id="itemtype" name="itemtype" type="text" size="10" value="[% config.itemtype | html %]" />
+                                <label for="itemtype" class="required">[% t('Default item type') | html %]</label>
+                                <select id="itemtype" name="itemtype" required="required">
+                                    <option value="">[% t('Select an item type') | html %]</option>
+                                    [% FOREACH type IN itemtypes %]
+                                        <option value="[% type.itemtype | html %]" [% IF type.itemtype == config.itemtype %]selected="selected"[% END %]>[% type.description | html %] ([% type.itemtype | html %])</option>
+                                    [% END %]
+                                </select>
                             </li>
                         </ol>
                     </fieldset>

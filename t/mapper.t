@@ -65,6 +65,8 @@ is( $record->field('773')->subfield('g'), 'Jg. 81, 2026, Nr. 2, S. 101-108', 'ma
 is( $record->field('773')->subfield('x'), '2363-9768', 'maps ISSN' );
 is( $record->field('655')->subfield('a'), 'Aufsatz', 'marks article genre' );
 is( $record->field('942')->subfield('c'), 'AR', 'maps configured item type' );
+my $other_type = $plugin->build_article_record( $article, itemtype => 'BK' );
+is( $other_type->subfield('942', 'c'), 'BK', 'maps an alternative selected item type' );
 
 my $marcxml = Koha::Plugin::HKS3::DoiArticleImport::record_to_marcxml($record);
 like( $marcxml, qr/<datafield tag="773"/, 'renders MARCXML with host field' );

@@ -12,6 +12,7 @@ use HTML::Entities qw(decode_entities);
 use JSON qw(decode_json encode_json);
 use Koha::BiblioFrameworks;
 use Koha::I18N qw(__ __x);
+use Koha::ItemTypes;
 use LWP::UserAgent;
 use MARC::Field;
 use MARC::File::XML ( BinaryEncoding => 'UTF-8', RecordFormat => 'MARC21' );
@@ -19,7 +20,7 @@ use MARC::Record;
 use POSIX qw(strftime);
 use URI::Escape qw(uri_escape_utf8);
 
-our $VERSION = '0.1.4';
+our $VERSION = '0.1.5';
 
 our $metadata = {
     name            => 'DOI Article Import',
@@ -27,7 +28,7 @@ our $metadata = {
     description     => 'Import article metadata from Crossref DOI records into Koha MARC21',
     namespace       => 'doi_article_import',
     date_authored   => '2026-09-03',
-    date_updated    => '2026-12-09',
+    date_updated    => '2026-12-20',
     minimum_version => '23.11',
     maximum_version => undef,
     version         => $VERSION,
@@ -61,18 +62,21 @@ sub tool {
     my $op  = $cgi->param('op') || 'form';
     $op =~ s{\Acud-}{};
 
+    my $config = $self->_config;
+    my $itemtypes = $self->_itemtypes;
     my @errors;
     my @warnings;
     my %params = (
         doi           => scalar $cgi->param('doi') || q{},
-        frameworkcode => defined $cgi->param('frameworkcode') ? scalar $cgi->param('frameworkcode') : $self->_config->{frameworkcode},
-        itemtype      => defined $cgi->param('itemtype')      ? scalar $cgi->param('itemtype')      : $self->_config->{itemtype},
+        frameworkcode => defined $cgi->param('frameworkcode') ? scalar $cgi->param('frameworkcode') : $config->{frameworkcode},
+        itemtype      => defined $cgi->param('itemtype')      ? scalar $cgi->param('itemtype')      : _default_itemtype( $config->{itemtype}, $itemtypes ),
     );
-
-    $params{itemtype} = 'AR' unless defined $params{itemtype} && $params{itemtype} ne q{};
 
     if ( $op eq 'preview' || $op eq 'create' ) {
         eval {
+            die __('Please select a valid item type.') . "\n"
+                unless grep { $_->{itemtype} eq $params{itemtype} } @{$itemtypes};
+
             my $doi      = normalize_doi( $params{doi} );
             my $work     = $self->fetch_crossref_work($doi);
             my $article  = crossref_work_to_article($work);
@@ -117,6 +121,7 @@ sub tool {
         errors                => \@errors,
         warnings              => \@warnings,
         frameworks            => $self->_frameworks,
+        itemtypes             => $itemtypes,
         configured_email      => $self->_crossref_email || q{},
         has_configured_email  => $self->_crossref_email ? 1 : 0,
         confirm_duplicate     => scalar $cgi->param('confirm_duplicate') || 0,
@@ -131,23 +136,33 @@ sub configure {
 
     my $cgi = $self->{cgi};
 
+    my $itemtypes = $self->_itemtypes;
+    my $config = $self->_config;
+    $config->{itemtype} = _default_itemtype( $config->{itemtype}, $itemtypes );
+    my @errors;
+
     if ( $cgi->param('save') ) {
-        my $config = {
+        $config = {
             crossref_email_address => scalar $cgi->param('crossref_email_address') || q{},
             frameworkcode          => scalar $cgi->param('frameworkcode')          || q{},
-            itemtype               => scalar $cgi->param('itemtype')               || 'AR',
+            itemtype               => scalar $cgi->param('itemtype') // q{},
         };
 
-        $self->store_data( { $CONFIG_KEY => encode_json($config) } );
-        return $self->go_home;
+        if ( grep { $_->{itemtype} eq $config->{itemtype} } @{$itemtypes} ) {
+            $self->store_data( { $CONFIG_KEY => encode_json($config) } );
+            return $self->go_home;
+        }
+        push @errors, __('Please select a valid item type.');
     }
 
     my $template = $self->get_template( { file => 'configure.tt' } );
     $template->param(
         plugin_class             => __PACKAGE__,
-        config                   => $self->_config,
+        config                   => $config,
         crossref_plugin_email    => $self->_crossref_plugin_email || q{},
         frameworks               => $self->_frameworks,
+        itemtypes                => $itemtypes,
+        errors                   => \@errors,
     );
 
     return $self->output_html( $template->output );
@@ -520,6 +535,24 @@ sub _frameworks {
             { frameworkcode => $_->frameworkcode, frameworktext => $_->frameworktext }
         } Koha::BiblioFrameworks->search( {}, { order_by => 'frameworktext' } )->as_list
     ];
+}
+
+sub _itemtypes {
+    my ($self) = @_;
+
+    return [
+        map {
+            { itemtype => $_->itemtype, description => $_->translated_description }
+        } Koha::ItemTypes->search_with_localization->as_list
+    ];
+}
+
+sub _default_itemtype {
+    my ( $configured, $itemtypes ) = @_;
+
+    return $configured if grep { $_->{itemtype} eq $configured } @{$itemtypes};
+    return 'AR' if grep { $_->{itemtype} eq 'AR' } @{$itemtypes};
+    return q{};
 }
 
 sub _append_data_field {

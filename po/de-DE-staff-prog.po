@@ -23,8 +23,8 @@ msgstr "Crossref-Mailadresse fehlt. Bitte das Plugin zuerst konfigurieren."
 msgid "Framework"
 msgstr "Framework"
 
-msgid "942$c"
-msgstr "942$c"
+msgid "Item type"
+msgstr "Medientyp"
 
 msgid "Load DOI"
 msgstr "DOI laden"
@@ -80,8 +80,11 @@ msgstr "Crossref-Mailadresse"
 msgid "Default framework"
 msgstr "Standard-Framework"
 
-msgid "Default value for 942$c"
-msgstr "Standardwert für 942$c"
+msgid "Default item type"
+msgstr "Standardmedientyp"
 
 msgid "Save"
 msgstr "Speichern"
+
+msgid "Select an item type"
+msgstr "Medientyp auswählen"

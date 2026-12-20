@@ -35,8 +35,8 @@ msgstr "Crossref email address is missing. Please configure the plugin first."
 msgid "Framework"
 msgstr "Framework"
 
-msgid "942$c"
-msgstr "942$c"
+msgid "Item type"
+msgstr "Item type"
 
 msgid "Load DOI"
 msgstr "Load DOI"
@@ -92,8 +92,8 @@ msgstr "Crossref email address"
 msgid "Default framework"
 msgstr "Default framework"
 
-msgid "Default value for 942$c"
-msgstr "Default value for 942$c"
+msgid "Default item type"
+msgstr "Default item type"
 
 msgid "Save"
 msgstr "Save"
@@ -136,3 +136,9 @@ msgstr "Pages are missing in Crossref."
 
 msgid "Abstract is missing in Crossref."
 msgstr "Abstract is missing in Crossref."
+
+msgid "Select an item type"
+msgstr "Select an item type"
+
+msgid "Please select a valid item type."
+msgstr "Please select a valid item type."
